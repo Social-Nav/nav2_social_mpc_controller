@@ -32,7 +32,8 @@ int main(int argc, char ** argv)
 {
   rclcpp::init(argc, argv);
 
-  auto node = std::make_shared<rclcpp_lifecycle::LifecycleNode>("social_mpc_canary");
+  auto node = std::make_shared<rclcpp_lifecycle::LifecycleNode>(
+    "social_mpc_canary", "/task_generator_node/Ai2_Bot2");
   node->set_parameter(rclcpp::Parameter("use_sim_time", false));
 
   // Static map->base_link so Costmap2DROS can resolve the robot pose.
