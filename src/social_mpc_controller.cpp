@@ -354,8 +354,12 @@ geometry_msgs::msg::TwistStamped SocialMPCController::computeVelocityCommands(
   std::vector<geometry_msgs::msg::TwistStamped> init_cmds = cmds;
   // float goal_distance = euclidean_distance(goal.point, robot_pose.pose.position);
 
-  // Be careful, path and people must be in the same frame
-  people_msgs::msg::People people_unf = people_interface_->getPeople();
+  // Be careful, path and people must be in the same frame.
+  // One atomic snapshot: the People body, its identity and the counters come
+  // from the same callback, so the receipt cannot describe a different message
+  // than the one actually filtered and sent to the optimizer.
+  const auto people_snapshot = people_interface_->getSnapshot();
+  const people_msgs::msg::People & people_unf = people_snapshot.people;
   people_msgs::msg::People people;
 
   // only use people in the FOV of the robot, in this case (-90°,90° supposed )
@@ -436,20 +440,20 @@ geometry_msgs::msg::TwistStamped SocialMPCController::computeVelocityCommands(
   used_people_count_ = people.people.size();
   compute_cycle_ += 1;
   if (people_consumption_pub_) {
-    const auto snapshot = people_interface_->getSnapshot();
+    // Publish the identity of the exact snapshot consumed in this cycle.
     std::ostringstream hex_digest;
-    hex_digest << std::hex << snapshot.content_digest;
+    hex_digest << std::hex << people_snapshot.content_digest;
     std::ostringstream payload;
     payload << "{\"schema\":\"arena.social_mpc.people_consumption.v1\""
             << ",\"controller\":\"nav2_social_mpc_controller::SocialMPCController\""
             << ",\"plugin\":\"" << plugin_name_ << "\""
             << ",\"source_topic\":\"/people\""
-            << ",\"frame_id\":\"" << snapshot.frame_id << "\""
-            << ",\"stamp\":{\"sec\":" << snapshot.stamp_sec
-            << ",\"nanosec\":" << snapshot.stamp_nanosec << "}"
+            << ",\"frame_id\":\"" << people_snapshot.frame_id << "\""
+            << ",\"stamp\":{\"sec\":" << people_snapshot.stamp_sec
+            << ",\"nanosec\":" << people_snapshot.stamp_nanosec << "}"
             << ",\"content_digest\":\"" << hex_digest.str() << "\""
-            << ",\"callback_count\":" << snapshot.callback_count
-            << ",\"received_people_count\":" << snapshot.received_people_count
+            << ",\"callback_count\":" << people_snapshot.callback_count
+            << ",\"received_people_count\":" << people_snapshot.received_people_count
             << ",\"compute_cycle\":" << compute_cycle_
             << ",\"fetched_count\":" << fetched_people_count_
             << ",\"used_people_count\":" << used_people_count_

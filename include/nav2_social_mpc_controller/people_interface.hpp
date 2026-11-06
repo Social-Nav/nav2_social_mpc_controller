@@ -18,8 +18,9 @@ public:
   PeopleInterface(rclcpp_lifecycle::LifecycleNode::WeakPtr parent);
   ~PeopleInterface();
 
-  people_msgs::msg::People getPeople();
-
+  // One atomic read: the People message, its identity and the counters are
+  // captured under a single lock, so a control cycle cannot pair a People body
+  // with the identity of a different callback.
   struct PeopleSnapshot
   {
     people_msgs::msg::People people;
@@ -34,6 +35,11 @@ public:
   PeopleSnapshot getSnapshot();
 
   void people_callback(const people_msgs::msg::People::SharedPtr people);
+
+  // Canonical byte string used by the FNV-1a content digest.  Any observer that
+  // compares the digest must reproduce this exact byte sequence.
+  static std::string canonicalContent(const people_msgs::msg::People & people);
+  static uint64_t contentDigest(const people_msgs::msg::People & people);
 
 private:
   rclcpp::Subscription<people_msgs::msg::People>::SharedPtr people_sub_;
