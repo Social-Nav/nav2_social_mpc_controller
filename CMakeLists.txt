@@ -86,12 +86,19 @@ foreach(lib IN LISTS libraries)
 endforeach()
 
 target_link_libraries(${library_name} mpc_critics)
+
+# Engineering-only wiring canary: drives the real plugin once with real
+# Nav2/people/obstacle interfaces.  It is not a scientific entry point.
+add_executable(controller_canary src/controller_canary.cpp)
+target_link_libraries(controller_canary ${library_name})
+ament_target_dependencies(controller_canary ${dependencies})
+target_compile_options(controller_canary PRIVATE -Wno-shadow)
 # prevent pluginlib from using boost
 target_compile_definitions(${library_name} PUBLIC "PLUGINLIB__DISABLE_BOOST_FUNCTIONS")
 target_compile_options(${library_name} PRIVATE -Wno-shadow)
 target_compile_options(mpc_critics PRIVATE -Wno-shadow)
 
-install(TARGETS ${library_name} mpc_critics
+install(TARGETS ${library_name} mpc_critics controller_canary
   ARCHIVE DESTINATION lib
   LIBRARY DESTINATION lib
   RUNTIME DESTINATION bin
