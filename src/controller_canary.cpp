@@ -63,6 +63,10 @@ int main(int argc, char ** argv)
     "/people", rclcpp::SensorDataQoS());
   auto obstacle_pub = node->create_publisher<obstacle_distance_msgs::msg::ObstacleDistance>(
     "obstacle_distance", rclcpp::SystemDefaultsQoS());
+  // LifecycleNode::create_publisher returns a LifecyclePublisher; activate the
+  // canary's own publishers explicitly.
+  people_pub->on_activate();
+  obstacle_pub->on_activate();
 
   people_msgs::msg::People people;
   people.header.frame_id = "map";
