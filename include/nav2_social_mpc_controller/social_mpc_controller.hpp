@@ -24,6 +24,7 @@
 #include "geometry_msgs/msg/pose2_d.hpp"
 #include "geometry_msgs/msg/twist.hpp"
 #include "nav2_core/controller.hpp"
+#include "std_msgs/msg/string.hpp"
 #include "nav2_social_mpc_controller/obstacle_distance_interface.hpp"
 #include "nav2_social_mpc_controller/optimizer.hpp"
 #include "nav2_social_mpc_controller/path_trajectorizer.hpp"
@@ -191,6 +192,12 @@ protected:
   std::shared_ptr<rclcpp_lifecycle::LifecyclePublisher<nav_msgs::msg::Path>> local_path_pub_;
 
   std::shared_ptr<rclcpp_lifecycle::LifecyclePublisher<visualization_msgs::msg::MarkerArray>> people_traj_pub_;
+  // Controller-owned people consumption diagnostics: identity + callback/compute/use counters.
+  std::shared_ptr<rclcpp_lifecycle::LifecyclePublisher<std_msgs::msg::String>> people_consumption_pub_;
+  std::string people_consumption_topic_;
+  uint64_t compute_cycle_{0};
+  uint64_t fetched_people_count_{0};
+  uint64_t used_people_count_{0};
   std::unique_ptr<mpc::PathHandler> path_handler_;
 
   // Silence motion/STOP diagnostics while the sim is paused (social_yielding freeze):

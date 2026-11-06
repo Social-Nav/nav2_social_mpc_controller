@@ -17,6 +17,7 @@
 #include <algorithm>
 #include <cmath>
 #include <memory>
+#include <sstream>
 #include <string>
 
 #include "angles/angles.h"
@@ -145,6 +146,10 @@ void SocialMPCController::configure(const rclcpp_lifecycle::LifecycleNode::WeakP
 
   local_path_pub_ = node->create_publisher<nav_msgs::msg::Path>("local_plan", 1);
   people_traj_pub_ = node->create_publisher<visualization_msgs::msg::MarkerArray>("people_projected_trajectory", 1);
+  declare_parameter_if_not_declared(node, plugin_name_ + ".people_consumption_topic",
+    rclcpp::ParameterValue(std::string("/task_generator_node/Ai2_Bot2/social_mpc/people_consumption")));
+  node->get_parameter(plugin_name_ + ".people_consumption_topic", people_consumption_topic_);
+  people_consumption_pub_ = node->create_publisher<std_msgs::msg::String>(people_consumption_topic_, 10);
 }
 
 rcl_interfaces::msg::SetParametersResult
@@ -242,6 +247,9 @@ void SocialMPCController::activate()
   trajectorizer_->activate();
   local_path_pub_->on_activate();
   people_traj_pub_->on_activate();
+  if (people_consumption_pub_) {
+    people_consumption_pub_->on_activate();
+  }
 }
 
 void SocialMPCController::deactivate()
@@ -253,6 +261,9 @@ void SocialMPCController::deactivate()
   trajectorizer_->deactivate();
   local_path_pub_->on_deactivate();
   people_traj_pub_->on_deactivate();
+  if (people_consumption_pub_) {
+    people_consumption_pub_->on_deactivate();
+  }
 }
 
 void SocialMPCController::publish_people_traj(const AgentsTrajectories& people, const std_msgs::msg::Header& header)
@@ -420,6 +431,32 @@ geometry_msgs::msg::TwistStamped SocialMPCController::computeVelocityCommands(
     optimizer_->set_cmd_chain(last_cmd_nav_vx_, last_cmd_smoothed_vx_, last_cmd_out_vx_,
                               age(last_cmd_nav_stamp_), age(last_cmd_smoothed_stamp_),
                               age(last_cmd_out_stamp_));
+  }
+  fetched_people_count_ = people_unf.people.size();
+  used_people_count_ = people.people.size();
+  compute_cycle_ += 1;
+  if (people_consumption_pub_) {
+    const auto snapshot = people_interface_->getSnapshot();
+    std::ostringstream hex_digest;
+    hex_digest << std::hex << snapshot.content_digest;
+    std::ostringstream payload;
+    payload << "{\"schema\":\"arena.social_mpc.people_consumption.v1\""
+            << ",\"controller\":\"nav2_social_mpc_controller::SocialMPCController\""
+            << ",\"plugin\":\"" << plugin_name_ << "\""
+            << ",\"source_topic\":\"/people\""
+            << ",\"frame_id\":\"" << snapshot.frame_id << "\""
+            << ",\"stamp\":{\"sec\":" << snapshot.stamp_sec
+            << ",\"nanosec\":" << snapshot.stamp_nanosec << "}"
+            << ",\"content_digest\":\"" << hex_digest.str() << "\""
+            << ",\"callback_count\":" << snapshot.callback_count
+            << ",\"received_people_count\":" << snapshot.received_people_count
+            << ",\"compute_cycle\":" << compute_cycle_
+            << ",\"fetched_count\":" << fetched_people_count_
+            << ",\"used_people_count\":" << used_people_count_
+            << ",\"fov_angle_rad\":" << fov_angle_ << "}";
+    std_msgs::msg::String message;
+    message.data = payload.str();
+    people_consumption_pub_->publish(message);
   }
   bool optimized = optimizer_->optimize(traj_path, projected_people, costmap_, transformed_od, cmds, people, speed, ts);
   if (!optimized)
