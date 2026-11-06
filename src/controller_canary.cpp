@@ -73,7 +73,7 @@ int main(int argc, char ** argv)
   people.header.stamp = node->now();
   people_msgs::msg::Person person;
   person.name = "canary_person";
-  person.position.x = 2.0;
+  person.position.x = 0.8;
   person.position.y = 0.0;
   person.position.z = 0.0;
   person.velocity.x = 0.0;
@@ -88,15 +88,15 @@ int main(int argc, char ** argv)
   od.info.width = 20;
   od.info.height = 20;
   od.info.resolution = 0.5;
-  od.info.origin.position.x = -5.0;
-  od.info.origin.position.y = -5.0;
+  od.info.origin.position.x = -1.0;
+  od.info.origin.position.y = -1.0;
   od.distances.assign(400, 5.0);
   od.indexes.assign(400, 0);
 
   nav_msgs::msg::Path plan;
   plan.header.frame_id = "map";
   plan.header.stamp = people.header.stamp;
-  for (double x = 0.0; x <= 5.0; x += 0.5) {
+  for (double x = 0.0; x <= 2.0; x += 0.5) {
     geometry_msgs::msg::PoseStamped pose;
     pose.header = plan.header;
     pose.pose.position.x = x;
